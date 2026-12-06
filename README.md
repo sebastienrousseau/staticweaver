@@ -839,7 +839,7 @@ cargo test --test snapshots          # 16 golden-output regressions
 | Surface | Hosted at | Built by | Trigger |
 | :--- | :--- | :--- | :--- |
 | API reference (release) | [docs.rs/staticweaver](https://docs.rs/staticweaver) | docs.rs | `crates.io` publish |
-| API reference (tip-of-`main`) | [doc.staticweaver.com](https://doc.staticweaver.com/) | `.github/workflows/docs.yml` → GitHub Pages (Pages-via-Actions, no `gh-pages` branch) | every push to `main` |
+| API reference (tip-of-`main`) | [docs.staticweaver.com](https://docs.staticweaver.com/) | `.github/workflows/docs.yml` → GitHub Pages (Pages-via-Actions, no `gh-pages` branch) | every push to `main` |
 | README + crate-level prose | [docs.rs/staticweaver](https://docs.rs/staticweaver) (front page) | `#![doc = include_str!("../README.md")]` in `crates/staticweaver/src/lib.rs` | every `cargo doc` |
 | CHANGELOG / SECURITY / FAQ | This GitHub repo | -- | every push |
 
@@ -862,7 +862,7 @@ Publication targets:
 | Workflow | Trigger | Purpose |
 | :--- | :--- | :--- |
 | `ci.yml` | push, PR | Clippy, fmt, test (Linux + macOS + Windows), coverage gate (98%), `cargo deny`, via reusable pipelines |
-| `docs.yml` | push to `main` | Build rustdoc + publish to GitHub Pages at `doc.staticweaver.com` |
+| `docs.yml` | push to `main` | Build rustdoc and deploy it to Cloudflare Workers at `docs.staticweaver.com` (shared pipelines `docs.yml`) |
 | `release.yml` | tag `v*.*.*` | Validate matrix (macOS + Linux + Windows), build artifacts, GitHub Release, crates.io publish |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for signed commits and PR guidelines.
