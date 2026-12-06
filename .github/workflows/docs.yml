@@ -1,84 +1,37 @@
-# Publish rustdoc to GitHub Pages at https://doc.staticweaver.com/.
-#
-# Builds the crate's API docs with the same strict flags as CI, adds a
-# root-level redirect into `staticweaver/index.html` (cargo doc only emits
-# `<crate>/index.html`, never a top-level one), writes the custom-domain
-# CNAME, and deploys via `actions/deploy-pages`.
-#
-# One-time setup outside this file:
-#   1. Repo Settings → Pages → Source: "GitHub Actions".
-#   2. DNS: CNAME `doc.staticweaver.com` → `sebastienrousseau.github.io`.
-#      Wait for DNS check ✓ in the Pages settings before enabling
-#      "Enforce HTTPS".
-
 name: Docs
+
+# Builds the API documentation and serves it on docs.staticweaver.com from
+# Cloudflare Workers, through the shared pipelines docs.yml: main
+# deploys production, other pushed branches deploy a workers.dev
+# preview, and pull requests only build.
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
+  pull_request:
   workflow_dispatch:
 
-# No write scope by default; the deploy job opts into pages:write +
-# id-token:write (required by actions/deploy-pages OIDC) explicitly.
-permissions: {}
+permissions:
+  contents: read
 
-# Serialize Pages deploys — GitHub only allows one in-flight deployment
-# per environment, and `cancel-in-progress: false` lets queued runs finish
-# instead of being dropped.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build rustdoc
-    runs-on: ubuntu-latest
+  docs:
+    # docs.yml's GitHub Pages job asks for pages and id-token write, and
+    # GitHub checks that at startup even though host: cloudflare skips
+    # the job.
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          toolchain: stable
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-
-      - name: Build docs (all features, strict)
-        env:
-          RUSTDOCFLAGS: "-D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::private_intra_doc_links"
-        run: cargo doc --no-deps --all-features
-
-      - name: Stage Pages artifact
-        run: |
-          set -euo pipefail
-          # Redirect the apex (https://doc.staticweaver.com/) to the crate's
-          # rustdoc landing page.
-          printf '<!doctype html><meta http-equiv="refresh" content="0; url=staticweaver/index.html">\n' \
-            > target/doc/index.html
-          # Custom-domain marker — required on every deploy because the
-          # Pages action publishes the artifact verbatim.
-          printf 'doc.staticweaver.com\n' > target/doc/CNAME
-          # Disable Jekyll: rustdoc emits asset directories that begin with
-          # an underscore, which Jekyll would otherwise strip.
-          touch target/doc/.nojekyll
-
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: target/doc
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
+      actions: read
       pages: write
       id-token: write
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@main
+    with:
+      type: rust
+      redirect-crate: staticweaver
+      host: cloudflare
+      domain: docs.staticweaver.com
+    secrets: inherit

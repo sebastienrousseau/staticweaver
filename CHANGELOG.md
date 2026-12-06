@@ -12,6 +12,15 @@ called out explicitly below).
 
 ## [Unreleased]
 
+### Changed
+
+- **The API docs move to docs.staticweaver.com**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/staticweaver` answer with a 301 to
+  `/staticweaver/index.html`, every page gets security headers, a
+  missing page gets a 404 status, and doc.staticweaver.com answers with
+  a 301 to the same path on docs.staticweaver.com.
+
 ## [0.0.11] - 2026-11-22
 
 ### Security
