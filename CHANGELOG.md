@@ -14,6 +14,13 @@ called out explicitly below).
 
 ### Changed
 
+- **The shared `rust-ci.yml` and `docs.yml` are pinned to pipelines
+  v0.0.8** (`bc5f32f`) by full commit SHA with its version comment.
+  `rust-ci.yml` moves from `b73a5af` (v0.0.6), whose callers' inputs
+  are unchanged, and `docs.yml` from `@main`, so a change to the
+  pipelines default branch no longer reaches this repository's builds
+  unreviewed.
+
 - **The API docs move to docs.staticweaver.com**, on Cloudflare Workers
   instead of GitHub Pages, through the shared `docs.yml` with `host:
   cloudflare`. `/` and `/staticweaver` answer with a 301 to
