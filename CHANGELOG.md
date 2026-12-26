@@ -54,6 +54,8 @@ called out explicitly below).
   receive loop can spin after a truncated datagram) and `rustix`
   1.1.6 (RUSTSEC-2026-0486, xattr functions on a zero-length buffer).
   All three are transitive; only `Cargo.lock` changes.
+- `serde`, `serde_core` and `serde_derive` 1.0.230: 1.0.229 was yanked
+  from crates.io. Only `Cargo.lock` changes.
 
 ### Changed
 
