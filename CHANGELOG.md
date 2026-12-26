@@ -30,6 +30,18 @@ called out explicitly below).
 
 ## [0.0.11] - 2026-11-22
 
+### Fixed
+
+- A closing tag that names a block which is not open (`{{#if a}}...
+  {{/each}}`) is now an `InvalidTemplate` error that names the tag
+  found and the one expected. The block scanner counted it, so the
+  next closing tag underflowed the nesting depth, which panics
+  ("attempt to subtract with overflow") where overflow checks are on.
+  A stray closer could also swallow the next opener, so that
+  `{{#if a}}x{{/each}}{{#if b}}y{{/if}}` matched as one block. Every
+  release since 0.0.2 is affected. Correctly nested templates render
+  as before.
+
 ### Security
 
 - `url` 2.5.9 (RUSTSEC-2026-0592, stack overflow in `Url::origin()`
