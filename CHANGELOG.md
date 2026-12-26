@@ -41,6 +41,11 @@ called out explicitly below).
   `{{#if a}}x{{/each}}{{#if b}}y{{/if}}` matched as one block. Every
   release since 0.0.2 is affected. Correctly nested templates render
   as before.
+- CI: a crash found by the nightly Fuzz workflow now fails it.
+  `continue-on-error` had reported these crashes as a green run since
+  the workflow was added. The inputs that crashed `parse` and
+  `dot_path` are committed under `fuzz/regressions/` and replayed by
+  `cargo test` and by each nightly run.
 
 ### Security
 

@@ -1,7 +1,12 @@
 # Nightly coverage-guided fuzzing (issue #41). Three targets cover the
 # parser, the HTML escape path, and dot-notation path resolution. Each
-# runs for 5 minutes per night; failures upload artifacts but don't
-# block other targets (continue-on-error).
+# runs for 5 minutes per night, starting from the inputs that crashed it
+# before (fuzz/regressions/). A crash uploads its input and fails the
+# workflow; `fail-fast: false` lets the other targets finish first.
+#
+# Commit a new crash input to fuzz/regressions/<target>/ with its fix:
+# crates/staticweaver/tests/fuzz_regressions.rs then replays it on every
+# `cargo test`.
 #
 # Run locally with:
 #   cargo +nightly fuzz run parse
@@ -31,7 +36,6 @@ jobs:
   fuzz:
     name: Fuzz (${{ matrix.target }})
     runs-on: ubuntu-latest
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -57,9 +61,14 @@ jobs:
       - name: Run fuzz target ${{ matrix.target }}
         env:
           DURATION: ${{ inputs.duration_seconds || '300' }}
+          TARGET: ${{ matrix.target }}
         run: |
+          set -euo pipefail
           cd fuzz
-          cargo +nightly fuzz run ${{ matrix.target }} \
+          # New inputs go to the first directory; both are replayed.
+          mkdir -p "corpus/${TARGET}" "regressions/${TARGET}"
+          cargo +nightly fuzz run "${TARGET}" \
+            "corpus/${TARGET}" "regressions/${TARGET}" \
             -- -max_total_time="${DURATION}"
 
       - name: Upload crash artifacts (if any)
