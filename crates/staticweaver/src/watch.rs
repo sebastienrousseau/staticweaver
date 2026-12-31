@@ -3,8 +3,7 @@
 
 //! # Watching loader (issue #52)
 //!
-//! [`WatchLoader`](crate::watch::WatchLoader) wraps any
-//! [`TemplateLoader`](crate::engine::TemplateLoader), caches what it loads,
+//! [`WatchLoader`] wraps any [`TemplateLoader`], caches what it loads,
 //! and drops the cache when files under a watched directory change.
 //! Change events from the operating system (via `notify`) are
 //! debounced: a burst of events (an editor's save writes a temporary
