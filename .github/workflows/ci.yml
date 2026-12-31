@@ -115,34 +115,80 @@ jobs:
             --lockfile=./Cargo.lock
             --format=table
 
-  # cargo-vet — supply-chain audit (issue #45). Covers the human-review
-  # side of supply chain (cargo-audit + osv-scanner cover the CVE side).
-  # Imports trusted audits from Mozilla, Google, bytecode-alliance,
-  # Embark. Remaining unaudited deps are exempted in
-  # supply-chain/config.toml. Adding a new dep that isn't covered by an
-  # import nor exempted fails this gate.
+  # cargo-vet: supply-chain audit (issue #45). Covers the human-review
+  # side of supply chain (cargo-audit and osv-scanner cover the CVE side).
+  # Imports trusted audits from Mozilla, Google, bytecode-alliance and
+  # Embark; every other version needs an exemption in
+  # supply-chain/config.toml. After a dependency change, run
+  # `cargo vet regenerate exemptions` and commit the result.
+  #
+  # `--locked` reads the imports committed in supply-chain/imports.lock,
+  # so an audit server that is down cannot fail this job. It used to
+  # fetch them, and turned every failure into a warning for that reason,
+  # which also hid the missing exemptions.
   cargo-vet:
     name: cargo-vet
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Install cargo-vet
         run: cargo install --locked cargo-vet
-      - name: cargo vet check (soft gate for v0.0.4)
-        # The remote audit imports (Mozilla hg, etc.) flake
-        # intermittently — `cargo vet check` exits non-zero on any
-        # unreachable import. Soft-gated for v0.0.4 (always exits 0,
-        # warning surfaced in the Actions log); promotion to hard gate
-        # is scheduled for v0.0.5 alongside a `cargo vet prune` pass
-        # that drops the least-reliable imports.
+      - run: cargo vet check --locked
+
+  # Licences, advisories, bans and sources, by the rules of deny.toml:
+  # what `make deny` checks.
+  cargo-deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny
+      - run: make deny
+
+  # The oldest Rust that Cargo.toml promises (`rust-version`) builds and
+  # tests the committed lockfile: every crate, the command-line tool
+  # included, with all features. The version is read from Cargo.toml, so
+  # the job always proves the number that is promised.
+  msrv:
+    name: Minimum Rust version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read the promised version
+        id: promised
         run: |
-          if ! cargo vet check; then
-            echo "::warning::cargo vet check failed (soft-gated for v0.0.4 — see ci.yml comment)"
-          fi
+          set -euo pipefail
+          version="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # rust-toolchain.toml names `stable` and would win otherwise.
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.promised.outputs.version }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: The promised toolchain is the one in use
+        env:
+          PROMISED: ${{ steps.promised.outputs.version }}
+        run: rustc --version | grep -F -- "rustc $PROMISED."
+      - run: cargo test --locked --workspace --all-features
+      - name: A new project without a lockfile builds too
+        run: ./scripts/check-fresh-project.sh
 
   # Line-coverage floor. The reusable `rust-ci.yml` already reports to
   # Codecov; this job additionally enforces a hard gate inside the repo
