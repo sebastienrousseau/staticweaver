@@ -30,6 +30,16 @@ called out explicitly below).
 
 ## [0.0.11] - 2026-11-22
 
+### Added
+
+- **The command-line tool has a manual page, `man staticweaver`.** It is
+  written by hand in `crates/staticweaver-cli/man/`, because the tool
+  reads its own arguments, and a test compares it with
+  `staticweaver --help` both ways. `make install` and `make uninstall`
+  are new and take `PREFIX` and `DESTDIR`; `make man-check`, which CI
+  runs, installs into an empty folder and fails when the page is missing
+  or `man` warns.
+
 ### Fixed
 
 - A closing tag that names a block which is not open (`{{#if a}}...

@@ -1,0 +1,86 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Written by hand: staticweaver reads its own arguments. tests/man.rs of
+.\" this crate compares this page with the output of staticweaver --help.
+.TH STATICWEAVER 1 2026-12-31 "staticweaver 0.0.11" "User Commands"
+.SH NAME
+staticweaver \- render a template from the shell
+.SH SYNOPSIS
+.B staticweaver render
+.I template
+.RB [ \-\-set
+.IR key = value " ...]"
+.RB [ \-\-no\-escape ]
+.RB [ \-\-watch ]
+.br
+.B staticweaver \-\-help
+.br
+.B staticweaver \-\-version
+.SH DESCRIPTION
+.B staticweaver render
+fills a template with the values from
+.B \-\-set
+and prints the result on the standard output.
+A tag such as
+.B {{name}}
+in the template stands for a value.
+.PP
+In the values the characters that mean something in HTML are escaped,
+unless you ask for
+.BR \-\-no\-escape .
+.SH ARGUMENTS
+.TP
+<template>
+The file with the template, or
+.B \-
+to read it from the standard input.
+.SH OPTIONS
+.TP
+\fB\-\-set\fR \fIKEY=VALUE\fR
+Give the name
+.I KEY
+the text
+.IR VALUE .
+You can use this option more than once.
+.TP
+\fB\-\-no\-escape\fR
+Put the values into the result as they are.
+.TP
+\fB\-\-watch\fR
+Render again when the template, or a file under its directory, changes.
+Ctrl+C stops it.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a short help text and stop.
+.TP
+\fB\-\-version\fR, \fB\-V\fR
+Print the version and stop.
+.SH EXIT STATUS
+.TP
+.B 0
+The template was rendered, watching was stopped with Ctrl+C, or the help
+text or the version was printed.
+.TP
+.B 1
+The template cannot be read or rendered, or an option of
+.B render
+is wrong.
+.TP
+.B 2
+There is no command, or it is not known.
+.SH EXAMPLES
+Render a template from the standard input:
+.PP
+.EX
+$ echo 'Hi {{name}}!' | staticweaver render \- \-\-set name=Ada
+Hi Ada!
+.EE
+.PP
+Render a file, and again each time that it changes:
+.PP
+.EX
+$ staticweaver render page.html \-\-set name=Ada \-\-watch
+.EE
+.SH REPORTING BUGS
+Report a bug at <https://github.com/sebastienrousseau/staticweaver/issues>.
+.SH SEE ALSO
+The language of the templates: <https://github.com/sebastienrousseau/staticweaver#templating\-language>
