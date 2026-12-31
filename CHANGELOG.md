@@ -28,6 +28,12 @@ called out explicitly below).
   missing page gets a 404 status, and doc.staticweaver.com answers with
   a 301 to the same path on docs.staticweaver.com.
 
+- **Codecov gets its lines from the engine that `.tarpaulin.toml`
+  names.** The shared `rust-ci.yml` passes `--engine ptrace` unless told
+  otherwise, which wins over that file and reports lines of calls that
+  ran as missed. `ci.yml` now passes `coverage-engine: llvm`. The
+  target stays at 97 percent.
+
 ## [0.0.11] - 2026-11-22
 
 ### Added
