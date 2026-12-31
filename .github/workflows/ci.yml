@@ -33,6 +33,10 @@ jobs:
       run-fmt: true
       run-audit: true
       run-coverage: true
+      # The engine that .tarpaulin.toml names. The shared workflow passes
+      # its own default, ptrace, on the command line, which wins over that
+      # file and reports lines of calls that ran as missed.
+      coverage-engine: 'llvm'
       # Fan out test runs to macOS + Windows runners. Keeps cross-platform
       # regressions (path separators, line endings, TLS backends, …) out
       # of the tree before merge.
@@ -105,7 +109,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run OSV-Scanner
-        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: |-
             --lockfile=./Cargo.lock
@@ -258,6 +262,21 @@ jobs:
         with:
           persist-credentials: false
       - run: ./scripts/release-preflight.sh
+
+  # Installs into an empty folder and fails when the command-line tool has
+  # no manual page there, or when man has a warning about it.
+  man:
+    name: Manual page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: make man-check
 
   # staticweaver-core builds without std (issue #49): the cross-compile
   # gates `make nostd` runs locally, with and without the json filter.

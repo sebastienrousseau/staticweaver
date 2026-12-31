@@ -28,7 +28,40 @@ called out explicitly below).
   missing page gets a 404 status, and doc.staticweaver.com answers with
   a 301 to the same path on docs.staticweaver.com.
 
+- **Codecov gets its lines from the engine that `.tarpaulin.toml`
+  names.** The shared `rust-ci.yml` passes `--engine ptrace` unless told
+  otherwise, which wins over that file and reports lines of calls that
+  ran as missed. `ci.yml` now passes `coverage-engine: llvm`. The
+  target stays at 97 percent.
+
 ## [0.0.11] - 2026-11-22
+
+### Added
+
+- **The command-line tool has a manual page, `man staticweaver`.** It is
+  written by hand in `crates/staticweaver-cli/man/`, because the tool
+  reads its own arguments, and a test compares it with
+  `staticweaver --help` both ways. `make install` and `make uninstall`
+  are new and take `PREFIX` and `DESTDIR`; `make man-check`, which CI
+  runs, installs into an empty folder and fails when the page is missing
+  or `man` warns.
+
+### Fixed
+
+- A closing tag that names a block which is not open (`{{#if a}}...
+  {{/each}}`) is now an `InvalidTemplate` error that names the tag
+  found and the one expected. The block scanner counted it, so the
+  next closing tag underflowed the nesting depth, which panics
+  ("attempt to subtract with overflow") where overflow checks are on.
+  A stray closer could also swallow the next opener, so that
+  `{{#if a}}x{{/each}}{{#if b}}y{{/if}}` matched as one block. Every
+  release since 0.0.2 is affected. Correctly nested templates render
+  as before.
+- CI: a crash found by the nightly Fuzz workflow now fails it.
+  `continue-on-error` had reported these crashes as a green run since
+  the workflow was added. The inputs that crashed `parse` and
+  `dot_path` are committed under `fuzz/regressions/` and replayed by
+  `cargo test` and by each nightly run.
 
 ### Security
 
@@ -37,6 +70,8 @@ called out explicitly below).
   receive loop can spin after a truncated datagram) and `rustix`
   1.1.6 (RUSTSEC-2026-0486, xattr functions on a zero-length buffer).
   All three are transitive; only `Cargo.lock` changes.
+- `serde`, `serde_core` and `serde_derive` 1.0.230: 1.0.229 was yanked
+  from crates.io. Only `Cargo.lock` changes.
 
 ### Changed
 

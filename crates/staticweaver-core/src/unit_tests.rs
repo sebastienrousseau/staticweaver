@@ -307,3 +307,45 @@ mod renderer_api {
         );
     }
 }
+
+#[test]
+fn extract_block_reports_mismatched_closers() {
+    // Each closer names a block type that is not open. The depth
+    // counter used to reach zero on the first one and underflow on the
+    // second (a panic in debug builds, a wrapped counter in release).
+    let cases = [
+        ("if", "a{{/each}}b{{/if}}", "{{/each}}"),
+        ("if", "a{{/each}}b{{/each}}", "{{/each}}"),
+        ("each", "a{{/if}}b{{/block}}", "{{/if}}"),
+        ("block", "a{{- /if -}}b{{/block}}", "{{/if}}"),
+        // Closed by the second `/if` before the fix, which swallowed
+        // the stray `/each` and the opener after it.
+        ("if", "a{{/each}}{{#if x}}b{{/if}}", "{{/each}}"),
+        // Crossed nesting: `/if` closes the inner `#each`.
+        ("if", "{{#each l}}a{{/if}}b{{/each}}", "{{/each}}"),
+    ];
+    for (block, body, found) in cases {
+        match extract_block(body, block, "{{", "}}") {
+            Err(EngineError::InvalidTemplate(msg)) => assert_eq!(
+                msg,
+                format!(
+                    "Unclosed `{{{{#{block}}}}}` block: found \
+                     `{found}`, expected `{{{{/{block}}}}}`"
+                ),
+                "{body}"
+            ),
+            other => panic!("{body}: got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn extract_block_matches_nested_closers() {
+    let body = "a{{#each l}}{{#if x}}b{{/if}}{{/each}}\
+                {{#block \"n\"}}c{{/block}}{{#if y}}d{{/if}}";
+    let template = format!("{body}{{{{/if}}}}tail");
+    let (got, after) =
+        extract_block(&template, "if", "{{", "}}").unwrap();
+    assert_eq!(got, body);
+    assert_eq!(after, "tail");
+}

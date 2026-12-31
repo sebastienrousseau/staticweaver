@@ -257,3 +257,15 @@ fn run_empty_args_writes_help_to_stderr_with_exit_2() {
     let s_err = String::from_utf8(stderr).unwrap();
     assert!(s_err.contains("USAGE"), "{s_err}");
 }
+
+#[test]
+fn a_template_on_stdin_that_is_not_utf8_is_an_error() {
+    let mut stdin = Cursor::new(b"Hi \xff".to_vec());
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let exit =
+        run(s(&["render", "-"]), &mut stdin, &mut stdout, &mut stderr);
+    assert_eq!(exit, 1);
+    assert!(stdout.is_empty());
+    let message = String::from_utf8(stderr).unwrap();
+    assert!(message.contains("error: reading stdin"), "{message}");
+}

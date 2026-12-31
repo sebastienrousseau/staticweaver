@@ -13,6 +13,20 @@ use alloc::{
     vec::Vec,
 };
 
+/// True for a tag that opens a block (`#if`, `#each`, `#block`).
+fn opens_block(inner: &str) -> bool {
+    ["#if", "#each", "#block"]
+        .iter()
+        .any(|tag| inner.starts_with(tag))
+}
+
+/// True for a tag that closes a block (`/if`, `/each`, `/block`).
+fn closes_block(inner: &str) -> bool {
+    ["/if", "/each", "/block"]
+        .iter()
+        .any(|tag| inner.starts_with(tag))
+}
+
 /// Locates the body and the byte index following the matching closer for
 /// a `#if` / `#each` block. `template` is positioned immediately after the
 /// opener — i.e. the first character of the body.
@@ -21,7 +35,8 @@ use alloc::{
 /// `#each` (and vice versa) match correctly. Returns `(body, after_close)`
 /// where `body` is the text between the opener and the matching closer
 /// and `after_close` is the substring beginning immediately after the
-/// closing tag.
+/// closing tag. A closer that names a different block while only this one
+/// is open is an `InvalidTemplate` error.
 pub(crate) fn extract_block<'a>(
     template: &'a str,
     block: &str,
@@ -44,38 +59,31 @@ pub(crate) fn extract_block<'a>(
             parse_ws_control(after_open[..end].trim());
         let tag_end = abs + open.len() + end + close.len();
 
-        if inner.starts_with("#if")
-            || inner.starts_with("#each")
-            || inner.starts_with("#block")
-        {
+        if opens_block(inner) {
             depth += 1;
-        // Avoid `inner == format!("/{block}")` which would allocate
-        // a String on every tag scan. The strip_prefix + equality
-        // comparison is allocation-free and clippy-clean.
-        } else if inner.strip_prefix('/') == Some(block) {
-            depth -= 1;
-            if depth == 0 {
-                let body_raw = &template[..abs];
-                let body = if strip_l {
-                    body_raw.trim_end()
-                } else {
-                    body_raw
-                };
-                let after_raw = &template[tag_end..];
-                let after = if strip_r {
-                    after_raw.trim_start()
-                } else {
-                    after_raw
-                };
-                return Ok((body, after));
+        } else if closes_block(inner) {
+            if depth > 1 {
+                // Closes a block nested inside this one.
+                depth -= 1;
+            // Avoid `inner == format!("/{block}")` which would allocate
+            // a String on every tag scan. The strip_prefix + equality
+            // comparison is allocation-free and clippy-clean.
+            } else if inner.strip_prefix('/') == Some(block) {
+                let body = &template[..abs];
+                let after = &template[tag_end..];
+                return Ok((
+                    if strip_l { body.trim_end() } else { body },
+                    if strip_r { after.trim_start() } else { after },
+                ));
+            } else {
+                // Only this block is open, and the closer names
+                // another one. Counting it would take the depth to
+                // zero and underflow on the next closer.
+                return Err(EngineError::InvalidTemplate(format!(
+                    "Unclosed `{{{{#{block}}}}}` block: found \
+                     `{{{{{inner}}}}}`, expected `{{{{/{block}}}}}`"
+                )));
             }
-        } else if inner.starts_with("/if")
-            || inner.starts_with("/each")
-            || inner.starts_with("/block")
-        {
-            // Closer for a different block type — must come from an
-            // inner depth, decrement accordingly.
-            depth -= 1;
         }
         cursor = tag_end;
     }
@@ -438,15 +446,9 @@ pub(crate) fn split_else<'a>(
         let inner = strip_ws_dashes(after_open[..end].trim());
         let tag_end = abs + open.len() + end + close.len();
 
-        if inner.starts_with("#if")
-            || inner.starts_with("#each")
-            || inner.starts_with("#block")
-        {
+        if opens_block(inner) {
             depth += 1;
-        } else if inner.starts_with("/if")
-            || inner.starts_with("/each")
-            || inner.starts_with("/block")
-        {
+        } else if closes_block(inner) {
             depth = depth.saturating_sub(1);
         } else if inner == "else" && depth == 0 {
             return (&body[..abs], Some(&body[tag_end..]));

@@ -204,3 +204,34 @@ async fn tokio_fs_loader_refuses_names_outside_its_root() {
         );
     }
 }
+
+#[tokio::test]
+async fn a_name_that_is_not_in_the_store_is_an_error() {
+    let loader = MemoryAsyncLoader::new(HashMap::new());
+    let error = loader.load("absent").await.unwrap_err();
+    assert!(
+        matches!(
+            &error,
+            staticweaver::EngineError::ResourceNotFound(message)
+                if message.contains("`absent`")
+        ),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_file_that_is_not_utf8_is_an_error() {
+    let dir = TempDir::new().unwrap();
+    std::fs::write(dir.path().join("binary.html"), b"ok \xff\xfe")
+        .unwrap();
+    let loader = TokioFsLoader::new(dir.path());
+    let error = loader.load("binary.html").await.unwrap_err();
+    assert!(
+        matches!(
+            &error,
+            staticweaver::EngineError::InvalidTemplate(message)
+                if message.contains("`binary.html` is not valid UTF-8")
+        ),
+        "{error:?}"
+    );
+}

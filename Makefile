@@ -47,6 +47,34 @@ wasi: ## Build the WASI Preview 2 example component.
 	@rustup target add wasm32-wasip2
 	@cargo build -p staticweaver-core --example wasi --target wasm32-wasip2 --release
 
+# The page of the command-line tool is written by hand, as the tool reads
+# its own arguments.
+PREFIX  ?= /usr/local
+BINDIR  ?= $(PREFIX)/bin
+MANDIR  ?= $(PREFIX)/share/man/man1
+INSTALL ?= install
+
+.PHONY: man
+man: ## Check the manual page against staticweaver --help.
+	@cargo test --locked -p staticweaver-cli --test man
+
+.PHONY: install
+install: ## Install the command-line tool and its manual page under PREFIX.
+	cargo build --release --locked -p staticweaver-cli
+	$(INSTALL) -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(MANDIR)"
+	$(INSTALL) -m 755 target/release/staticweaver "$(DESTDIR)$(BINDIR)/staticweaver"
+	$(INSTALL) -m 644 crates/staticweaver-cli/man/staticweaver.1 "$(DESTDIR)$(MANDIR)/staticweaver.1"
+
+.PHONY: uninstall
+uninstall: ## Remove what install put there.
+	rm -f "$(DESTDIR)$(BINDIR)/staticweaver" "$(DESTDIR)$(MANDIR)/staticweaver.1"
+
+.PHONY: man-check
+man-check: ## Install into an empty folder and check the manual page there.
+	@rm -rf target/stage
+	@$(MAKE) DESTDIR=target/stage PREFIX=/usr install
+	@./scripts/check-man.sh target/stage/usr
+
 # Line-coverage report via cargo-llvm-cov. Installs the binary if
 # missing; fails the build if overall line coverage drops below 95%.
 .PHONY: coverage
