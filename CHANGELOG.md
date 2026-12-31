@@ -20,6 +20,11 @@ called out explicitly below).
   1.90. `notify` goes back to 8.2.2, and a new CI job builds and tests
   every crate, with all features, on the version that `rust-version`
   names.
+- **A project that turns on `watch` builds with Rust 1.89 without a
+  lockfile, too.** `notify` 8 accepts `notify-types` 2.3, which needs
+  1.91, so the feature limits `notify-types` to versions below 2.3. The
+  new CI job also builds such a project. The limit has a price: a
+  project that uses `notify` 9 itself cannot turn on `watch`.
 - **`make deny` passes again.** `notify` 9 also brought in
   `xxhash-rust`, whose licence, BSL-1.0, `deny.toml` does not allow. It
   is no longer a dependency. CI now runs `make deny`.

@@ -187,6 +187,8 @@ jobs:
           PROMISED: ${{ steps.promised.outputs.version }}
         run: rustc --version | grep -F -- "rustc $PROMISED."
       - run: cargo test --locked --workspace --all-features
+      - name: A new project without a lockfile builds too
+        run: ./scripts/check-fresh-project.sh
 
   # Line-coverage floor. The reusable `rust-ci.yml` already reports to
   # Codecov; this job additionally enforces a hard gate inside the repo

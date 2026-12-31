@@ -1922,6 +1922,7 @@ dependencies = [
  "minijinja",
  "mockito",
  "notify",
+ "notify-types",
  "proptest",
  "reqwest",
  "staticweaver-async",
