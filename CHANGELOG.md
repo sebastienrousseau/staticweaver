@@ -10,9 +10,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-`1.0.0`, breaking changes may occur in minor/patch releases and are
 called out explicitly below).
 
-## [Unreleased]
+## [0.0.12] - Unreleased
+
+### Fixed
+
+- **`staticweaver-cli` and the `watch` feature build with Rust 1.89
+  again**, the version this project promises. `notify` 9 needs 1.91, so
+  `cargo install staticweaver-cli` stopped with an error on 1.89 and
+  1.90. `notify` goes back to 8.2.2, and a new CI job builds and tests
+  every crate, with all features, on the version that `rust-version`
+  names.
+- **`make deny` passes again.** `notify` 9 also brought in
+  `xxhash-rust`, whose licence, BSL-1.0, `deny.toml` does not allow. It
+  is no longer a dependency. CI now runs `make deny`.
+- **`cargo vet check` passes again.** The exemptions are regenerated for
+  the versions in `Cargo.lock`, and the CI job fails when one is
+  missing. It used to print a warning and pass.
 
 ### Changed
+
+- `thiserror` 2.0.27 (from Dependabot #114). The `notify` 9.0.1 and
+  `tokio` 1.55.1 of the same pull request stay out: they need Rust 1.91
+  and 1.95. The workspace uses Cargo's resolver 3, so `cargo update`
+  picks versions that the promised Rust can build.
 
 - **The shared `rust-ci.yml` and `docs.yml` are pinned to pipelines
   v0.0.8** (`bc5f32f`) by full commit SHA with its version comment.
