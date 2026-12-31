@@ -238,6 +238,17 @@ mod tests {
     }
 
     #[test]
+    fn an_absent_template_is_reported_and_watching_continues() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("later.html");
+        let (code, out, err) = serve_strings(&args(file.to_str()));
+        assert_eq!(code, 0);
+        assert!(out.is_empty());
+        assert!(err.contains("error: reading template"), "{err}");
+        assert!(err.contains("stopped watching"), "{err}");
+    }
+
+    #[test]
     fn stdin_and_missing_templates_are_refused() {
         let (code, _, err) = serve_strings(&args(Some("-")));
         assert_eq!(code, 1);

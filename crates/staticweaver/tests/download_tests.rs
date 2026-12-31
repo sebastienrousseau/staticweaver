@@ -229,3 +229,66 @@ fn redirect_to_plain_http_remote_is_rejected() {
     let chain = format!("{err:?}");
     assert!(chain.contains("refusing plain-HTTP"), "{chain}");
 }
+
+#[test]
+fn a_permitted_redirect_is_followed() {
+    let mut server = mockito::Server::new();
+    // The first mock that fits answers, so the redirect comes first.
+    let _moved = server
+        .mock("GET", "/contact.html")
+        .with_status(302)
+        .with_header("Location", "/moved.html")
+        .create();
+    let _target = server
+        .mock("GET", "/moved.html")
+        .with_status(200)
+        .with_header("Content-Type", "text/html")
+        .with_body("<p>moved</p>")
+        .create();
+    let _mocks = mount_all_ok(&mut server);
+
+    let path = engine()
+        .create_template_folder(Some(&server.url()))
+        .expect("a redirect to the same server must be followed");
+    let page = std::path::Path::new(&path).join("contact.html");
+    assert_eq!(std::fs::read_to_string(page).unwrap(), "<p>moved</p>");
+}
+
+#[test]
+fn a_redirect_loop_ends_with_an_error() {
+    let mut server = mockito::Server::new();
+    let _loop = server
+        .mock("GET", "/contact.html")
+        .with_status(302)
+        .with_header("Location", "/contact.html")
+        .expect(10)
+        .create();
+
+    let error = engine()
+        .create_template_folder(Some(&server.url()))
+        .expect_err("a redirect loop must end");
+    let chain = format!("{error:?}");
+    assert!(chain.contains("too many redirects"), "{chain}");
+    _loop.assert();
+}
+
+#[test]
+fn a_body_over_the_cap_without_a_stated_length_is_rejected() {
+    // A chunked response has no Content-Length, so only the check after
+    // the read can refuse it.
+    let mut server = mockito::Server::new();
+    let _m = server
+        .mock("GET", "/contact.html")
+        .with_status(200)
+        .with_header("Content-Type", "text/html")
+        .with_chunked_body(|w| {
+            w.write_all(&vec![b'x'; 1024 * 1024 + 1])
+        })
+        .create();
+
+    let error = engine()
+        .create_template_folder(Some(&server.url()))
+        .expect_err("a body over 1 MiB must be rejected");
+    let message = error.to_string();
+    assert!(message.contains("too large after read"), "{message}");
+}
