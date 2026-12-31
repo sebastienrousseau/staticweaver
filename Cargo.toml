@@ -11,7 +11,8 @@
 # -----------------------------------------------------------------------------
 
 [workspace]
-resolver = "2"
+# Resolver 3 keeps `cargo update` at versions that `rust-version` can build.
+resolver = "3"
 members = [
     "crates/staticweaver-core",
     "crates/staticweaver-async",

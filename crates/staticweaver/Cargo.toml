@@ -101,8 +101,10 @@ tokio = { version = "1", default-features = false, features = ["rt-multi-thread"
 # fetcher.
 tempfile = { version = "3.13", optional = true }
 
-# notify: filesystem change events for the `watch` feature.
-notify = { version = "9", optional = true }
+# notify: filesystem change events for the `watch` feature. Stays at 8.2:
+# notify 9 needs Rust 1.91, above `rust-version`, and brings xxhash-rust,
+# whose licence (BSL-1.0) deny.toml does not allow.
+notify = { version = "8.2", optional = true }
 
 # tracing: gated behind the `tracing` feature.
 tracing = { version = "0.1", default-features = false, features = ["std", "attributes"], optional = true }
